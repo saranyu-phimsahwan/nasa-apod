@@ -14,6 +14,7 @@
 - รองรับวันที่เป็น **วิดีโอ** (YouTube/Vimeo ใช้ iframe; การ์ดแสดง thumbnail พร้อมป้าย "วิดีโอ")
 - จัดการช่วงวันที่ให้ถูกต้อง: APOD เริ่ม **16 มิ.ย. 1995** และ `end_date` ของเดือนปัจจุบันจะไม่เกินวันนี้
 - เก็บปีและเดือนไว้ใน URL (`#/?year=2022&month=9`) จึงแชร์ลิงก์ได้ และกด back แล้วกลับมาเดือนเดิม
+- **Lazy load (infinite scroll)**: ไม่โหลดทั้งเดือนในครั้งเดียว แต่แบ่งโหลดทีละ 8 วันเมื่อเลื่อนหน้าจอลงมาใกล้ท้ายรายการ (ใช้ `IntersectionObserver`) รูปโหลดแบบ `loading="lazy"` พร้อม skeleton และ fade-in
 - Cache ผลลัพธ์ในหน่วยความจำ (ไม่เรียก API ซ้ำ) และยกเลิก request เก่าเมื่อเปลี่ยนเดือนเร็ว ๆ
 - มีสถานะ loading, error (พร้อมปุ่มลองใหม่ และข้อความเฉพาะกรณี rate limit / key ผิด) และ responsive บนมือถือ
 - **จัดการข้อมูลที่ API ส่งมาไม่สมบูรณ์** (ดูหัวข้อด้านล่าง)
@@ -87,9 +88,11 @@ npm run dev        # เปิด http://localhost:5173
 src/
 ├── api/apod.ts              # เรียก NASA APOD API (BASE_URL/KEY จาก .env) + cache + error handling
 ├── composables/useAsync.ts  # loading/error/data + ยกเลิก request เก่า
+├── composables/useLazyApod.ts # lazy load ทีละช่วง (8 วัน) สำหรับหน้ารายการ
 ├── components/
 │   ├── ApodCard.vue         # การ์ดในหน้ารายการ
 │   ├── ApodMedia.vue        # แสดงรูป / วิดีโอ
+│   ├── InfiniteSentinel.vue # ตรวจการเลื่อนถึงท้ายรายการ (IntersectionObserver)
 │   ├── MonthPicker.vue      # เลือกปีและเดือน
 │   └── StatusMessage.vue    # loading / error / empty
 ├── router/index.ts          # /  และ  /apod/:date

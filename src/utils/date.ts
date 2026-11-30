@@ -89,3 +89,20 @@ export function formatThaiDate(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number)
   return `${d} ${MONTH_NAMES_TH[m - 1]} ${y + 543}`
 }
+
+/**
+ * แบ่งช่วงวันที่เป็นช่วงย่อย ช่วงละ size วัน
+ * ใช้สำหรับ lazy load: โหลดทีละช่วงเมื่อเลื่อนหน้าจอลงมา
+ */
+export function splitRange(start: string, end: string, size: number): { start: string; end: string }[] {
+  if (size < 1) throw new Error('size must be >= 1')
+  const chunks: { start: string; end: string }[] = []
+  let cur = start
+  while (cur <= end) {
+    let chunkEnd = shiftDate(cur, size - 1)
+    if (chunkEnd > end) chunkEnd = end
+    chunks.push({ start: cur, end: chunkEnd })
+    cur = shiftDate(chunkEnd, 1)
+  }
+  return chunks
+}

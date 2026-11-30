@@ -128,4 +128,21 @@ AI แก้ไข:
 6. `tests/fixtures/apod-2026-09-26.json` + `tests/apod.test.ts`: ใช้ JSON นี้เป็นข้อมูลทดสอบ
 7. อัปเดต `README.md` และ `prompts.md`
 
+## ขั้นที่ 7: Lazy load เมื่อเลื่อนหน้าจอ
+
+> เพิ่ม lazy โหลดไปดู scroll แล้วค่อยโหลด
+
+AI แก้ไข:
+
+1. `src/utils/date.ts`: เพิ่ม `splitRange()` แบ่งเดือนเป็นช่วงละ 8 วัน
+2. `src/composables/useLazyApod.ts` (ใหม่): โหลดข้อมูลทีละช่วงด้วย `start_date`/`end_date` ของช่วงนั้น และยกเลิก request เก่าเมื่อเปลี่ยนเดือน
+3. `src/components/InfiniteSentinel.vue` (ใหม่): ใช้ `IntersectionObserver` ตรวจว่าผู้ใช้เลื่อนมาใกล้ท้ายรายการ (ล่วงหน้า 400px) แล้วสั่งโหลดช่วงถัดไป
+4. `ApodListView.vue`:
+   - แสดงข้อความ "โหลดแล้ว x / y วัน"
+   - แสดง "กำลังโหลดเพิ่ม…" ระหว่างโหลด
+   - แสดง "แสดงครบทั้งเดือนแล้ว" เมื่อโหลดครบ
+   - ถ้าจอสูงจนเห็นท้ายรายการตั้งแต่แรก จะโหลดต่อจนเต็มจอเอง
+5. `ApodCard.vue`: รูปใช้ `loading="lazy"` แสดง skeleton shimmer ระหว่างรอ และค่อย ๆ fade-in เมื่อโหลดเสร็จ
+6. เพิ่ม unit test ของ `splitRange()`
+
 <!-- ถ้าใช้ prompt เพิ่มเติมเพื่อแก้ไข/ปรับปรุง ให้เพิ่มเป็นขั้นถัดไปด้านล่าง -->

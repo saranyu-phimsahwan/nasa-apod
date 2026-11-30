@@ -7,12 +7,22 @@ import { thumbnailOf } from '../utils/media'
 const props = defineProps<{ apod: ApodNormalized }>()
 const thumb = computed(() => (props.apod.isPlaceholderImage ? null : thumbnailOf(props.apod)))
 const broken = ref(false)
+const loaded = ref(false)
 </script>
 
 <template>
   <RouterLink :to="{ name: 'detail', params: { date: apod.date } }" class="card">
     <div class="thumb">
-      <img v-if="thumb && !broken" :src="thumb" :alt="apod.title" loading="lazy" @error="broken = true" />
+      <img
+        v-if="thumb && !broken"
+        :src="thumb"
+        :alt="apod.title"
+        loading="lazy"
+        decoding="async"
+        :class="{ loaded }"
+        @load="loaded = true"
+        @error="broken = true"
+      />
       <div v-else class="placeholder">
         {{ apod.isPlaceholderImage ? 'API ไม่ได้ส่งภาพของวันนี้มา' : 'ไม่มีภาพตัวอย่าง' }}
       </div>
@@ -50,11 +60,26 @@ const broken = ref(false)
   aspect-ratio: 4 / 3;
   background: #0b0f19;
 }
+.thumb {
+  background: linear-gradient(100deg, #0b0f19 30%, #1a2338 50%, #0b0f19 70%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
 .thumb img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.thumb img.loaded {
+  opacity: 1;
 }
 .placeholder {
   display: grid;

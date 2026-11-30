@@ -65,3 +65,19 @@ describe('validation & formatting', () => {
     expect(formatThaiDate('2022-09-01')).toBe('1 กันยายน 2565')
   })
 })
+
+import { splitRange } from '../src/utils/date'
+
+describe('splitRange (lazy load chunks)', () => {
+  it('splits a 30-day month into chunks of 8 days', () => {
+    expect(splitRange('2022-09-01', '2022-09-30', 8)).toEqual([
+      { start: '2022-09-01', end: '2022-09-08' },
+      { start: '2022-09-09', end: '2022-09-16' },
+      { start: '2022-09-17', end: '2022-09-24' },
+      { start: '2022-09-25', end: '2022-09-30' },
+    ])
+  })
+  it('handles a range shorter than one chunk', () => {
+    expect(splitRange('2026-11-01', '2026-11-03', 8)).toEqual([{ start: '2026-11-01', end: '2026-11-03' }])
+  })
+})
