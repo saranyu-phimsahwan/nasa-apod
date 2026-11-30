@@ -1,0 +1,97 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import type { Apod } from '../types/apod'
+import { formatThaiDate } from '../utils/date'
+import { thumbnailOf } from '../utils/media'
+
+const props = defineProps<{ apod: Apod }>()
+const thumb = computed(() => thumbnailOf(props.apod))
+const broken = ref(false)
+</script>
+
+<template>
+  <RouterLink :to="{ name: 'detail', params: { date: apod.date } }" class="card">
+    <div class="thumb">
+      <img v-if="thumb && !broken" :src="thumb" :alt="apod.title" loading="lazy" @error="broken = true" />
+      <div v-else class="placeholder">ไม่มีภาพตัวอย่าง</div>
+      <span v-if="apod.media_type !== 'image'" class="badge">▶ {{ apod.media_type === 'video' ? 'วิดีโอ' : apod.media_type }}</span>
+    </div>
+    <div class="body">
+      <time :datetime="apod.date">{{ formatThaiDate(apod.date) }}</time>
+      <h3>{{ apod.title }}</h3>
+      <p>{{ apod.explanation }}</p>
+    </div>
+  </RouterLink>
+</template>
+
+<style scoped>
+.card {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  color: inherit;
+  text-decoration: none;
+  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+.card:hover,
+.card:focus-visible {
+  transform: translateY(-3px);
+  border-color: var(--accent);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+}
+.thumb {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background: #0b0f19;
+}
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.placeholder {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.badge {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  background: rgb(0 0 0 / 0.7);
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+}
+.body {
+  padding: 0.9rem 1rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+time {
+  font-size: 0.8rem;
+  color: var(--accent);
+}
+h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.3;
+}
+p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+</style>

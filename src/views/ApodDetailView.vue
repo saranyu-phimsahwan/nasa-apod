@@ -1,0 +1,174 @@
+<script setup lang="ts">
+import { computed, watch } from 'vue'
+import ApodMedia from '../components/ApodMedia.vue'
+import StatusMessage from '../components/StatusMessage.vue'
+import { fetchApodByDate } from '../api/apod'
+import { useAsync } from '../composables/useAsync'
+import type { Apod } from '../types/apod'
+import { APOD_FIRST_DATE, formatThaiDate, isValidIsoDate, shiftDate, toIsoDate } from '../utils/date'
+
+const props = defineProps<{ date: string }>()
+
+const today = toIsoDate(new Date())
+const valid = computed(
+  () => isValidIsoDate(props.date) && props.date >= APOD_FIRST_DATE && props.date <= today,
+)
+
+const { data, loading, error, run } = useAsync<Apod>()
+
+function load() {
+  if (!valid.value) return
+  run((signal) => fetchApodByDate(props.date, signal))
+}
+watch(() => props.date, load, { immediate: true })
+
+const prevDate = computed(() => shiftDate(props.date, -1))
+const nextDate = computed(() => shiftDate(props.date, 1))
+const hasPrev = computed(() => prevDate.value >= APOD_FIRST_DATE)
+const hasNext = computed(() => nextDate.value <= today)
+
+// ลิงก์กลับไปหน้ารายการของเดือนเดียวกัน
+const backTo = computed(() => {
+  const [y, m] = props.date.split('-').map(Number)
+  return valid.value ? { name: 'list', query: { year: String(y), month: String(m) } } : { name: 'list' }
+})
+
+// แสดงข้อมูลทุกฟิลด์ที่ API ส่งมา
+const fields = computed(() => {
+  const a = data.value
+  if (!a) return []
+  const rows: { label: string; value: string; link?: boolean }[] = [
+    { label: 'วันที่ (date)', value: a.date },
+    { label: 'ชื่อเรื่อง (title)', value: a.title },
+    { label: 'ลิขสิทธิ์ (copyright)', value: a.copyright?.trim() || 'Public Domain' },
+    { label: 'ประเภทสื่อ (media_type)', value: a.media_type },
+    { label: 'เวอร์ชันบริการ (service_version)', value: a.service_version },
+    { label: 'URL', value: a.url, link: true },
+  ]
+  if (a.hdurl) rows.push({ label: 'HD URL', value: a.hdurl, link: true })
+  if (a.thumbnail_url) rows.push({ label: 'Thumbnail URL', value: a.thumbnail_url, link: true })
+  return rows
+})
+</script>
+
+<template>
+  <article>
+    <nav class="topnav">
+      <RouterLink :to="backTo" class="back">← กลับไปหน้ารายการ</RouterLink>
+      <div class="daynav" v-if="valid">
+        <RouterLink v-if="hasPrev" :to="{ name: 'detail', params: { date: prevDate } }" class="btn">‹ วันก่อนหน้า</RouterLink>
+        <RouterLink v-if="hasNext" :to="{ name: 'detail', params: { date: nextDate } }" class="btn">วันถัดไป ›</RouterLink>
+      </div>
+    </nav>
+
+    <StatusMessage
+      v-if="!valid"
+      kind="empty"
+      :message="`วันที่ “${date}” ไม่ถูกต้อง (ต้องอยู่ระหว่าง ${APOD_FIRST_DATE} ถึง ${today})`"
+    />
+    <StatusMessage v-else-if="loading" kind="loading" />
+    <StatusMessage v-else-if="error" kind="error" :message="error" @retry="load" />
+
+    <template v-else-if="data">
+      <header class="head">
+        <time :datetime="data.date">{{ formatThaiDate(data.date) }}</time>
+        <h1>{{ data.title }}</h1>
+        <p v-if="data.copyright" class="credit">© {{ data.copyright.trim() }}</p>
+      </header>
+
+      <ApodMedia :apod="data" />
+
+      <div class="content">
+        <section>
+          <h2>คำอธิบาย (explanation)</h2>
+          <p class="explanation">{{ data.explanation }}</p>
+        </section>
+
+        <aside>
+          <h2>ข้อมูลทั้งหมด</h2>
+          <dl>
+            <template v-for="f in fields" :key="f.label">
+              <dt>{{ f.label }}</dt>
+              <dd>
+                <a v-if="f.link" :href="f.value" target="_blank" rel="noopener">{{ f.value }}</a>
+                <template v-else>{{ f.value }}</template>
+              </dd>
+            </template>
+          </dl>
+        </aside>
+      </div>
+    </template>
+  </article>
+</template>
+
+<style scoped>
+.topnav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+.daynav {
+  display: flex;
+  gap: 0.5rem;
+}
+.head {
+  margin-bottom: 1rem;
+}
+.head time {
+  color: var(--accent);
+  font-size: 0.9rem;
+}
+.head h1 {
+  margin: 0.25rem 0;
+  font-size: clamp(1.5rem, 3vw, 2.2rem);
+}
+.credit {
+  margin: 0;
+  color: var(--muted);
+}
+.content {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 2rem;
+  margin-top: 1.5rem;
+}
+@media (max-width: 800px) {
+  .content {
+    grid-template-columns: 1fr;
+  }
+}
+h2 {
+  font-size: 1.05rem;
+  margin: 0 0 0.75rem;
+}
+.explanation {
+  line-height: 1.75;
+  margin: 0;
+}
+aside {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  align-self: start;
+}
+dl {
+  margin: 0;
+}
+dt {
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin-top: 0.75rem;
+}
+dt:first-child {
+  margin-top: 0;
+}
+dd {
+  margin: 0.15rem 0 0;
+  word-break: break-all;
+  font-size: 0.9rem;
+}
+</style>
