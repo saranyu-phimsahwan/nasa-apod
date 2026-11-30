@@ -35,6 +35,15 @@ npm run dev        # เปิด http://localhost:5173
 
 ถ้าไม่ตั้งค่า key แอปจะใช้ `DEMO_KEY` ซึ่งจำกัดจำนวนครั้งที่เรียกได้
 
+### Environment variables
+
+| ตัวแปร | จำเป็น | ค่าเริ่มต้น | คำอธิบาย |
+| --- | --- | --- | --- |
+| `VITE_NASA_API_KEY` | แนะนำ | `DEMO_KEY` | API key จาก https://api.nasa.gov/ |
+| `VITE_APOD_BASE_URL` | ไม่ | `https://api.nasa.gov/planetary/apod` | ปลายทางของ APOD API เปลี่ยนได้โดยไม่ต้องแก้โค้ด (เช่น ชี้ไปที่ backend proxy) |
+
+ไฟล์ `.env` อยู่ใน `.gitignore` จึงไม่ถูก push ขึ้น GitHub มีเพียง `.env.example` ไว้เป็นตัวอย่าง
+
 | คำสั่ง | ทำอะไร |
 | --- | --- |
 | `npm run dev` | รัน dev server |
@@ -51,13 +60,13 @@ npm run dev        # เปิด http://localhost:5173
 3. ที่ **Settings → Secrets and variables → Actions** เพิ่ม secret ชื่อ `NASA_API_KEY`
 4. workflow จะ test, build และ deploy ให้อัตโนมัติ เว็บจะอยู่ที่ `https://<username>.github.io/<repo-name>/`
 
-> หมายเหตุ: แอปนี้เป็น frontend ล้วน API key จึงถูกฝังใน JS ที่ build ออกมา (ปกติสำหรับ NASA key ที่เป็นแบบฟรีและไม่มีสิทธิ์พิเศษ)
+> หมายเหตุด้านความปลอดภัย: `BASE_URL` เป็น URL สาธารณะของ NASA จึงไม่ต้องซ่อน ส่วน API key ไม่ถูก commit ขึ้น git แต่เพราะแอปนี้เป็น frontend ล้วน key จะยังมองเห็นได้ใน browser ตอนใช้งาน (ปกติสำหรับ NASA key ที่ฟรีและไม่มีสิทธิ์พิเศษ) ถ้าต้องการซ่อน key ทั้งหมด ให้ทำ backend proxy แล้วตั้ง `VITE_APOD_BASE_URL` ให้ชี้ไปที่ proxy นั้น
 
 ## โครงสร้างโปรเจกต์
 
 ```
 src/
-├── api/apod.ts              # เรียก NASA APOD API + cache + error handling
+├── api/apod.ts              # เรียก NASA APOD API (BASE_URL/KEY จาก .env) + cache + error handling
 ├── composables/useAsync.ts  # loading/error/data + ยกเลิก request เก่า
 ├── components/
 │   ├── ApodCard.vue         # การ์ดในหน้ารายการ

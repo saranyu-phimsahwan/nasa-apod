@@ -1,6 +1,8 @@
 import type { Apod, ApodErrorBody } from '../types/apod'
 
-const BASE_URL = 'https://api.nasa.gov/planetary/apod'
+const DEFAULT_BASE_URL = 'https://api.nasa.gov/planetary/apod'
+/** ปลายทาง API: ตั้งค่าได้ผ่าน .env (เช่น ชี้ไปที่ backend proxy ในอนาคต) */
+const BASE_URL = import.meta.env.VITE_APOD_BASE_URL || DEFAULT_BASE_URL
 const API_KEY = import.meta.env.VITE_NASA_API_KEY || 'DEMO_KEY'
 
 export const isUsingDemoKey = API_KEY === 'DEMO_KEY'
