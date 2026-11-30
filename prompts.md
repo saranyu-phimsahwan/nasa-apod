@@ -1,148 +1,116 @@
-# Prompts ที่ใช้กับ AI
+# 🤖 Prompts ที่ใช้กับ AI
 
-โปรเจกต์นี้ใช้ AI (Claude) ช่วยเขียนโค้ด ด้านล่างคือ prompt ที่ใช้ตามลำดับขั้นตอน
+Prompt ที่ใช้พัฒนา **NASA APOD Explorer** ร่วมกับ AI (Claude) แบ่งเป็น 2 ขั้นตอน: วิเคราะห์โจทย์ก่อน แล้วจึงลงมือพัฒนา
 
-## ขั้นที่ 1: ทำความเข้าใจโจทย์
+|                ขั้นตอน                 | เป้าหมาย                             | แก้โค้ด |
+| :------------------------------------: | ------------------------------------ | :-----: |
+| [1. วิเคราะห์โจทย์](#1-วิเคราะห์โจทย์) | เข้าใจขอบเขตโปรเจกต์ทั้งหมดก่อนเริ่ม |   ❌    |
+|  [2. พัฒนาโปรเจกต์](#2-พัฒนาโปรเจกต์)  | พัฒนาให้ครบตามโจทย์                  |   ✅    |
 
-> (วางโจทย์ข้อสอบปฏิบัติทั้งหมด) ต้องทำอะไรบ้าง
+---
 
-AI สรุปสิ่งที่ต้องทำ ได้แก่ สมัคร API key, หน้ารายการ (เลือกปี/เดือน → `start_date`/`end_date`), หน้ารายละเอียด, กรณีพิเศษ (วิดีโอ, วันแรกของ APOD 1995-06-16, end_date ไม่เกินวันนี้), README, prompts.md, demo และการส่งอีเมล
+## 1. วิเคราะห์โจทย์
 
-## ขั้นที่ 2: สร้างโปรเจกต์
+> 📎 แนบโจทย์ข้อสอบฉบับเต็มไปพร้อม prompt นี้
 
-> ทำให้หน่อย ใช้ vue3 เป็น front end
+### Prompt
 
-AI ทำสิ่งต่อไปนี้:
+ฉันต้องการให้คุณช่วยวิเคราะห์โจทย์การพัฒนา Web Application ที่ฉันจะแนบให้
 
-1. สร้างโปรเจกต์ด้วย `npm create vite@latest -- --template vue-ts` แล้วติดตั้ง `vue-router` และ `vitest`
-2. เขียน type ของข้อมูล APOD (`src/types/apod.ts`)
-3. เขียน util คำนวณช่วงวันที่ของเดือน (`src/utils/date.ts`) และจัดการลิงก์วิดีโอ/thumbnail (`src/utils/media.ts`)
-4. เขียน API client พร้อม cache และข้อความ error ภาษาไทย (`src/api/apod.ts`)
-5. เขียน composable `useAsync` สำหรับ loading/error และยกเลิก request เก่า
-6. สร้าง component: `MonthPicker`, `ApodCard`, `ApodMedia`, `StatusMessage`
-7. สร้างหน้า `ApodListView` (ปี/เดือนอยู่ใน URL query) และ `ApodDetailView` (แสดงทุกฟิลด์ + ปุ่มวันก่อนหน้า/ถัดไป)
-8. เขียน unit test และ GitHub Actions workflow สำหรับ deploy ขึ้น GitHub Pages
-9. ทดสอบ build และรันในเบราว์เซอร์ (headless) โดย mock API เพื่อตรวจหน้ารายการ การเปลี่ยนปี หน้ารายละเอียด และการแสดงวิดีโอ
-10. เขียน README.md และไฟล์นี้
+โปรดอ่านรายละเอียดโจทย์ทั้งหมดอย่างละเอียด และสรุปสิ่งที่ต้องดำเนินการ โดยแบ่งเนื้อหาออกเป็นหัวข้อดังนี้
 
-## ขั้นที่ 3: ถามเรื่องการออกแบบ (ไม่มีการแก้โค้ด)
+| หัวข้อ                      | ขอบเขต                                |
+| --------------------------- | ------------------------------------- |
+| **Functional Requirements** | ฟังก์ชันการทำงานที่ระบบต้องมี         |
+| **Technical Requirements**  | เทคโนโลยีและข้อกำหนดทางเทคนิค         |
+| **UI/UX Requirements**      | ข้อกำหนดด้านหน้าจอและประสบการณ์ผู้ใช้ |
+| **Edge Cases**              | กรณีพิเศษหรือข้อผิดพลาดที่ต้องรองรับ  |
+| **Testing Requirements**    | สิ่งที่ต้องทดสอบ                      |
+| **Documentation**           | เอกสารที่ต้องจัดทำ                    |
 
-> back end ไม่มีหรอ
+จากนั้นจัดทำ **Checklist** สำหรับใช้ติดตามความคืบหน้าในการพัฒนา
 
-AI อธิบายว่าโจทย์ไม่บังคับให้มี backend พร้อมบอกข้อดีข้อเสียของการเพิ่ม backend proxy (ซ่อน key, cache ฝั่ง server, deploy ยุ่งขึ้น)
+**ข้อกำหนด**
 
-> เขาให้ใช้ vue หรือ react ก็ได้ใช่ไหม
+- วิเคราะห์จากโจทย์ที่ให้เท่านั้น
+- ห้ามสมมติข้อกำหนดเพิ่มเติมว่าเป็นสิ่งที่โจทย์บังคับ
+- หากมีข้อกำหนดใดไม่ชัดเจน ให้ระบุไว้เป็นข้อสังเกต
+- ยังไม่ต้องเขียนหรือแก้ไขโค้ดในขั้นตอนนี้
 
-AI ยืนยันว่าโจทย์บังคับแค่ TypeScript ไม่ได้กำหนด framework
+🎯 เป้าหมายคือทำให้เข้าใจขอบเขตของโปรเจกต์ทั้งหมดก่อนเริ่มพัฒนา
 
-> ส่วน api อยู่ไหนอะ
+---
 
-AI อธิบายว่าโค้ดเรียก API อยู่ที่ `src/api/apod.ts` และไล่ลำดับการทำงานตั้งแต่เลือกเดือนจนถึงเรียก NASA
+## 2. พัฒนาโปรเจกต์
 
-## ขั้นที่ 4: ย้าย BASE_URL ไปตั้งค่าใน .env
+### Prompt
 
-> const BASE_URL = 'https://api.nasa.gov/planetary/apod' ควรซ่อนไหม
+จากข้อกำหนดของโปรเจกต์ NASA APOD Explorer ที่ได้วิเคราะห์ไว้ก่อนหน้านี้ ให้เริ่มดำเนินการพัฒนา Web Application ให้ครบตามโจทย์
 
-AI อธิบายว่าไม่ต้องซ่อนเพราะเป็น URL สาธารณะ สิ่งที่ต้องดูแลคือ API key แต่แนะนำให้ย้ายไป `.env` เพื่อเปลี่ยนปลายทางได้โดยไม่ต้องแก้โค้ด
+### เทคโนโลยีที่กำหนด
 
-> แก้ไขให้หน่อย เขียน .md ให้ด้วย
+| ส่วน       | เทคโนโลยี  |
+| ---------- | ---------- |
+| Frontend   | Vue 3      |
+| Language   | TypeScript |
+| Build Tool | Vite       |
+| Testing    | Vitest     |
+| Routing    | Vue Router |
 
-AI แก้ไข:
+### แนวทางการพัฒนา
 
-1. `src/api/apod.ts`: อ่าน `BASE_URL` จาก `VITE_APOD_BASE_URL` ถ้าไม่ตั้งค่าใช้ URL ของ NASA เป็นค่าเริ่มต้น
-2. `src/vite-env.d.ts`: เพิ่ม type ของ `VITE_APOD_BASE_URL`
-3. `.env.example`: เพิ่มตัวแปรใหม่พร้อมคำอธิบาย
-4. `README.md`: เพิ่มตาราง Environment variables และหมายเหตุด้านความปลอดภัย
-5. `prompts.md`: บันทึก prompt ขั้นที่ 3 และ 4
+แบ่งการทำงานออกเป็น 5 ระยะ ดังนี้
 
-## ขั้นที่ 5: ถามเรื่องการตั้งค่า API key
-
-> key ใส่ไว้ในไหน
-
-AI อธิบายให้ใส่ key ในไฟล์ `.env` ที่โฟลเดอร์หลัก (`VITE_NASA_API_KEY=...`) แล้วรัน dev server ใหม่ และตอน deploy ให้ใส่ใน GitHub Secret ชื่อ `NASA_API_KEY`
-
-## ขั้นที่ 6: จัดการข้อมูลจริงที่ API ส่งมาไม่สมบูรณ์
-
-> (วาง JSON ที่ได้จาก API จริงด้านล่าง) ประเภท data เขียนลง prompt แล้วจัดการแสดงผลตามนี้เลย
-
-```json
-{
-  "date": "2026-09-26",
-  "explanation": "Sometimes, the Moon visits the Pleiades. Technically, this means that the orbit of our Moon takes it nearly in front of the famous Pleiades star cluster, which is far in the distance. The technical term for the event is a conjunction, and the Moon is famous for its passings near all planets and several well-known bright stars. The Moon's tilted and precessing orbit makes occultations -- when it passes directly in front of part of the Seven Sisters star cluster -- bunchy, with the current epoch starting in 2023 and continuing monthly until 2029. After that, though, the next occultation won't occur until 2042. Taken from Dhaka, Bangladesh, last week, the featured image is a composite where previous exposures of the Pleiades taken nearby were digitally added to bring up the star cluster's iconic blue glow. The full Moon captured, known in some cultures as a Beaver Moon, was slightly closer than usual, causing its larger-than-usual appearance known as a supermoon.Tomorrow's picture: open space\t\t\t\t\t\t",
-  "hdurl": "https://science.nasa.gov/wp-content/themes/nasa-child/assets/images/nasa-logo@2x.png",
-  "media_type": "image",
-  "service_version": "v1",
-  "title": "NASA Science",
-  "url": "https://science.nasa.gov/wp-content/themes/nasa-child/assets/images/nasa-logo@2x.png"
-}
+```mermaid
+flowchart LR
+    A["1 Project Setup"] --> B["2 Data Layer"] --> C["3 User Interface"] --> D["4 Testing & Deployment"] --> E["5 Documentation"]
 ```
 
-ปัญหาที่พบในข้อมูลนี้:
+**1️⃣ Project Setup**
 
-| ฟิลด์ | ปัญหา |
-| --- | --- |
-| `url`, `hdurl` | เป็นโลโก้ NASA (`nasa-logo@2x.png`) ไม่ใช่ภาพของวันนั้น |
-| `title` | เป็น `"NASA Science"` ไม่ใช่ชื่อภาพจริง |
-| `explanation` | มีข้อความ `Tomorrow's picture: open space` ติดท้าย ไม่มีช่องว่างหลังจุด (`supermoon.Tomorrow's`) และมี `\t` ต่อท้ายหลายตัว |
-| `copyright` | ไม่มีฟิลด์นี้ (แปลว่าเป็น Public Domain) |
+- สร้างโปรเจกต์ Vue 3 ด้วย TypeScript และ Vite
+- ติดตั้ง Dependencies ที่จำเป็น
+- จัดโครงสร้างโฟลเดอร์ให้เหมาะสม
 
-ประเภทข้อมูล (TypeScript):
+**2️⃣ Data Layer**
 
-```ts
-// ข้อมูลดิบจาก API
-interface Apod {
-  date: string            // "YYYY-MM-DD"
-  title: string
-  explanation: string
-  url: string
-  hdurl?: string           // มีเฉพาะ media_type = "image"
-  media_type: 'image' | 'video' | 'other' | string
-  service_version: string
-  copyright?: string       // ไม่มี = Public Domain
-  thumbnail_url?: string   // มีเมื่อส่ง thumbs=true และเป็นวิดีโอ
-}
+- สร้าง TypeScript interfaces สำหรับข้อมูล NASA APOD
+- พัฒนา Utility สำหรับจัดการวันที่และข้อมูลสื่อ
+- สร้าง API Client สำหรับเรียก NASA APOD API
+- รองรับ Loading, Error Handling และ Caching
+- สร้าง Composable สำหรับจัดการสถานะการเรียก API
 
-// ข้อมูลหลังผ่าน normalizeApod() ที่ใช้แสดงผล
-interface ApodNormalized extends Apod {
-  raw: Apod                    // ข้อมูลดิบเดิม
-  tomorrow?: string            // ข้อความ "Tomorrow's picture" ที่ตัดออก
-  pageUrl: string              // https://apod.nasa.gov/apod/apYYMMDD.html
-  isPlaceholderImage: boolean  // url/hdurl เป็นโลโก้
-  isGenericTitle: boolean      // title เป็นชื่อทั่วไป เช่น "NASA Science"
-  hasDataIssue: boolean
-}
-```
+**3️⃣ User Interface**
 
-AI แก้ไข:
+- พัฒนา Component ที่สามารถนำกลับมาใช้ซ้ำได้
+- สร้างหน้ารายการภาพประจำเดือน
+- สร้างหน้ารายละเอียดของภาพแต่ละวัน
+- รองรับการนำทางระหว่างวันก่อนหน้าและวันถัดไป
+- จัดการ Route และ Query Parameters ให้เหมาะสม
 
-1. `src/utils/apod.ts` (ใหม่): `normalizeApod()` ทำความสะอาด `explanation`, ตรวจภาพโลโก้และชื่อทั่วไป, สร้างลิงก์หน้าต้นฉบับ apod.nasa.gov
-2. `src/types/apod.ts`: เพิ่ม type `ApodNormalized`
-3. `src/api/apod.ts`: ส่งข้อมูลทุกรายการผ่าน `normalizeApod()` ก่อนคืนค่า
-4. หน้ารายการ (`ApodCard.vue`): ไม่แสดงโลโก้เป็นรูปการ์ด แสดง "API ไม่ได้ส่งภาพของวันนี้มา" และป้าย "⚠ ข้อมูลไม่สมบูรณ์"
-5. หน้ารายละเอียด:
-   - กล่องเตือนบอกว่าฟิลด์ไหนมีปัญหา พร้อมลิงก์ไปหน้าต้นฉบับ
-   - `ApodMedia.vue` แสดงโลโก้ขนาดเล็กพร้อมคำอธิบาย แทนการแสดงเหมือนภาพจริง
-   - แสดง "ภาพของวันพรุ่งนี้" แยกออกมา
-   - เพิ่มลิงก์หน้าเว็บต้นฉบับ
-   - เพิ่มส่วน "ดูข้อมูลดิบ (JSON)" เพื่อแสดงข้อมูลทั้งหมดตามที่ API ส่งมาจริง
-6. `tests/fixtures/apod-2026-09-26.json` + `tests/apod.test.ts`: ใช้ JSON นี้เป็นข้อมูลทดสอบ
-7. อัปเดต `README.md` และ `prompts.md`
+**4️⃣ Testing and Deployment**
 
-## ขั้นที่ 7: Lazy load เมื่อเลื่อนหน้าจอ
+- เขียน Unit Tests ด้วย Vitest
+- ทดสอบการทำงานของฟังก์ชันสำคัญ
+- เพิ่ม GitHub Actions สำหรับ Deploy ไปยัง GitHub Pages
+- ตรวจสอบ Production Build
+- ทดสอบ UI โดย Mock API Response
 
-> เพิ่ม lazy โหลดไปดู scroll แล้วค่อยโหลด
+**5️⃣ Documentation**
 
-AI แก้ไข:
+- จัดทำ `README.md` อธิบายวิธีติดตั้งและใช้งาน
+- จัดทำ `prompts.md` เพื่อบันทึก Prompt ที่ใช้พัฒนาโปรเจกต์
 
-1. `src/utils/date.ts`: เพิ่ม `splitRange()` แบ่งเดือนเป็นช่วงละ 8 วัน
-2. `src/composables/useLazyApod.ts` (ใหม่): โหลดข้อมูลทีละช่วงด้วย `start_date`/`end_date` ของช่วงนั้น และยกเลิก request เก่าเมื่อเปลี่ยนเดือน
-3. `src/components/InfiniteSentinel.vue` (ใหม่): ใช้ `IntersectionObserver` ตรวจว่าผู้ใช้เลื่อนมาใกล้ท้ายรายการ (ล่วงหน้า 400px) แล้วสั่งโหลดช่วงถัดไป
-4. `ApodListView.vue`:
-   - แสดงข้อความ "โหลดแล้ว x / y วัน"
-   - แสดง "กำลังโหลดเพิ่ม…" ระหว่างโหลด
-   - แสดง "แสดงครบทั้งเดือนแล้ว" เมื่อโหลดครบ
-   - ถ้าจอสูงจนเห็นท้ายรายการตั้งแต่แรก จะโหลดต่อจนเต็มจอเอง
-5. `ApodCard.vue`: รูปใช้ `loading="lazy"` แสดง skeleton shimmer ระหว่างรอ และค่อย ๆ fade-in เมื่อโหลดเสร็จ
-6. เพิ่ม unit test ของ `splitRange()`
+### ข้อกำหนดเพิ่มเติม
 
-<!-- ถ้าใช้ prompt เพิ่มเติมเพื่อแก้ไข/ปรับปรุง ให้เพิ่มเป็นขั้นถัดไปด้านล่าง -->
+- เขียนโค้ดด้วย TypeScript อย่างเหมาะสม
+- แยก Logic ออกจาก UI Components
+- ใช้ Component ซ้ำแทนการเขียนโค้ดซ้ำ
+- รองรับการแสดงผลทั้งภาพนิ่งและวิดีโอ
+- จัดการกรณี API Error อย่างเหมาะสม
+- คำนึงถึง Responsive Design และ Maintainability
+- ไม่เพิ่ม Dependencies โดยไม่จำเป็น
+
+> ⚠️ ก่อนเริ่มแต่ละระยะ ให้ตรวจสอบโครงสร้างและความถูกต้องของงานก่อนหน้า และเมื่อดำเนินการเสร็จให้รายงานไฟล์ที่สร้างหรือแก้ไข พร้อมสรุปผลการทำงาน
+
+🎯 เป้าหมายคือพัฒนาโปรเจกต์ให้สามารถใช้งานได้จริงและครอบคลุมข้อกำหนดทั้งหมดของโจทย์
