@@ -1,13 +1,13 @@
 import { computed, ref, shallowRef, onBeforeUnmount } from 'vue'
 import { fetchApodRange } from '../api/apod'
 import type { ApodNormalized } from '../types/apod'
-import { splitRange } from '../utils/date'
+import { splitRangeInto } from '../utils/date'
 
-/** จำนวนวันที่โหลดต่อครั้ง */
-export const CHUNK_DAYS = 8
+/** แบ่งแต่ละเดือนเป็นกี่ก้อน (= เรียก API สูงสุดกี่รอบต่อเดือน) */
+export const MONTH_CHUNKS = 3
 
 /**
- * Lazy load รายการ APOD ทีละช่วง (CHUNK_DAYS วัน)
+ * Lazy load รายการ APOD ทีละช่วง (แบ่งเดือนเป็น MONTH_CHUNKS ก้อนเท่า ๆ กัน = เรียก API ไม่เกิน 3 รอบต่อเดือน)
  * - reset(range): เริ่มเดือนใหม่และโหลดช่วงแรก
  * - loadMore(): โหลดช่วงถัดไป (เรียกเมื่อผู้ใช้เลื่อนถึงท้ายรายการ)
  * ยกเลิก request ของเดือนเก่าอัตโนมัติเมื่อเปลี่ยนเดือน
@@ -30,7 +30,7 @@ export function useLazyApod() {
     error.value = null
     loading.value = false
     nextIndex.value = 0
-    chunks.value = range ? splitRange(range.start, range.end, CHUNK_DAYS) : []
+    chunks.value = range ? splitRangeInto(range.start, range.end, MONTH_CHUNKS) : []
     totalDays.value = chunks.value.reduce(
       (n, c) => n + (Date.parse(c.end) - Date.parse(c.start)) / 86_400_000 + 1,
       0,

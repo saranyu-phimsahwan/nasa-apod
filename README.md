@@ -14,7 +14,7 @@
 - รองรับวันที่เป็น **วิดีโอ** (YouTube/Vimeo ใช้ iframe; การ์ดแสดง thumbnail พร้อมป้าย "วิดีโอ")
 - จัดการช่วงวันที่ให้ถูกต้อง: APOD เริ่ม **16 มิ.ย. 1995** และ `end_date` ของเดือนปัจจุบันจะไม่เกินวันนี้
 - เก็บปีและเดือนไว้ใน URL (`#/?year=2022&month=9`) จึงแชร์ลิงก์ได้ และกด back แล้วกลับมาเดือนเดิม
-- **Lazy load (infinite scroll)**: ไม่โหลดทั้งเดือนในครั้งเดียว แต่แบ่งโหลดทีละ 8 วันเมื่อเลื่อนหน้าจอลงมาใกล้ท้ายรายการ (ใช้ `IntersectionObserver`) รูปโหลดแบบ `loading="lazy"` พร้อม skeleton และ fade-in
+- **Lazy load (infinite scroll)**: ไม่โหลดทั้งเดือนในครั้งเดียว แต่แบ่งเดือนเป็น **3 ก้อนเท่า ๆ กัน** (เช่น 31 วัน = 11+10+10) โหลดก้อนแรกก่อน แล้วโหลดก้อนถัดไปเมื่อ**ผู้ใช้เลื่อนหน้าจอ**ลงมาใกล้ท้ายรายการ (ใช้ `IntersectionObserver`) ไม่ยิงก้อนถัดไปเองถ้ายังไม่ได้ scroll และมีปุ่ม "โหลดเพิ่ม" สำหรับรายการที่สั้นจน scroll ไม่ได้ (APOD API ไม่มีพารามิเตอร์ `limit`/`page` จึงแบ่งด้วย `start_date`/`end_date`) รูปโหลดแบบ `loading="lazy"` พร้อม skeleton และ fade-in
 - Cache ผลลัพธ์ในหน่วยความจำ (ไม่เรียก API ซ้ำ) และยกเลิก request เก่าเมื่อเปลี่ยนเดือนเร็ว ๆ
 - มีสถานะ loading, error (พร้อมปุ่มลองใหม่ และข้อความเฉพาะกรณี rate limit / key ผิด) และ responsive บนมือถือ
 - **จัดการข้อมูลที่ API ส่งมาไม่สมบูรณ์** (ดูหัวข้อด้านล่าง)
@@ -48,19 +48,22 @@ cd <repo-name>
 npm install
 
 cp .env.example .env
-# แก้ VITE_NASA_API_KEY ใน .env เป็น key ของคุณ (สมัครฟรีที่ https://api.nasa.gov/)
+# ไม่ต้องมี API key ก็ใช้งานได้ (แหล่งหลัก science.nasa.gov ไม่ใช้ key)
+# ถ้าอยากให้ตัวสำรอง api.nasa.gov ทำงานได้ดี ให้แก้ VITE_NASA_API_KEY (สมัครฟรีที่ https://api.nasa.gov/)
 
 npm run dev        # เปิด http://localhost:5173
 ```
 
-ถ้าไม่ตั้งค่า key แอปจะใช้ `DEMO_KEY` ซึ่งจำกัดจำนวนครั้งที่เรียกได้
+key ใช้เฉพาะตัวสำรอง `api.nasa.gov` ถ้าไม่ตั้งค่าจะใช้ `DEMO_KEY` ซึ่งจำกัดจำนวนครั้งที่เรียกได้
 
 ### Environment variables
 
 | ตัวแปร | จำเป็น | ค่าเริ่มต้น | คำอธิบาย |
 | --- | --- | --- | --- |
-| `VITE_NASA_API_KEY` | แนะนำ | `DEMO_KEY` | API key จาก https://api.nasa.gov/ |
-| `VITE_APOD_BASE_URL` | ไม่ | `https://api.nasa.gov/planetary/apod` | ปลายทางของ APOD API เปลี่ยนได้โดยไม่ต้องแก้โค้ด (เช่น ชี้ไปที่ backend proxy) |
+| `VITE_APOD_SOURCE` | ไม่ | `auto` | แหล่งข้อมูล: `auto` = ใช้ science.nasa.gov ก่อน ถ้าล้มเหลวถอยกลับไป api.nasa.gov, `wp` = เฉพาะ science.nasa.gov, `legacy` = เฉพาะ api.nasa.gov |
+| `VITE_APOD_WP_URL` | ไม่ | `https://science.nasa.gov/wp-json/wp/v2/apod-basic` | ปลายทางแหล่งใหม่ (ชี้ไปที่ proxy/แคชของตัวเองได้ ต้องรองรับ `{url}/YYMMDD`) |
+| `VITE_NASA_API_KEY` | ไม่ (เฉพาะตัวสำรอง) | `DEMO_KEY` | API key จาก https://api.nasa.gov/ |
+| `VITE_APOD_BASE_URL` | ไม่ | `https://api.nasa.gov/planetary/apod` | ปลายทางของ APOD API เดิม (ตัวสำรอง) เปลี่ยนได้โดยไม่ต้องแก้โค้ด (เช่น ชี้ไปที่ backend proxy) |
 
 ไฟล์ `.env` อยู่ใน `.gitignore` จึงไม่ถูก push ขึ้น GitHub มีเพียง `.env.example` ไว้เป็นตัวอย่าง
 
@@ -86,9 +89,11 @@ npm run dev        # เปิด http://localhost:5173
 
 ```
 src/
-├── api/apod.ts              # เรียก NASA APOD API (BASE_URL/KEY จาก .env) + cache + error handling
+├── api/apod.ts              # เลือกแหล่งข้อมูล: science.nasa.gov ก่อน ถอยกลับไป api.nasa.gov ถ้าล้มเหลว
+├── api/wp.ts                # แหล่งใหม่ science.nasa.gov/wp-json/wp/v2/apod-basic (เรียกรายวัน /YYMMDD) + cache
+├── api/legacy.ts            # แหล่งเดิม api.nasa.gov (BASE_URL/KEY จาก .env) + cache + error handling
 ├── composables/useAsync.ts  # loading/error/data + ยกเลิก request เก่า
-├── composables/useLazyApod.ts # lazy load ทีละช่วง (8 วัน) สำหรับหน้ารายการ
+├── composables/useLazyApod.ts # lazy load ทีละช่วง (แบ่งเดือนเป็น 3 ก้อน) สำหรับหน้ารายการ
 ├── components/
 │   ├── ApodCard.vue         # การ์ดในหน้ารายการ
 │   ├── ApodMedia.vue        # แสดงรูป / วิดีโอ
@@ -97,6 +102,7 @@ src/
 │   └── StatusMessage.vue    # loading / error / empty
 ├── router/index.ts          # /  และ  /apod/:date
 ├── types/apod.ts            # type ของข้อมูล API
+├── utils/wp.ts              # แปลงข้อมูล apod-basic (HTML, hdurl, วิดีโอ) ให้อยู่ในรูปแบบเดิมที่ UI ใช้
 ├── utils/apod.ts            # normalizeApod(): ทำความสะอาดข้อมูล, ตรวจรูป/ชื่อที่ผิดปกติ
 ├── utils/date.ts            # คำนวณช่วงวันที่ของเดือน, format วันที่ไทย
 ├── utils/media.ts           # แปลงลิงก์วิดีโอ, thumbnail
@@ -108,6 +114,16 @@ tests/                       # unit tests (Vitest)
 ```
 
 ## ตัวอย่าง request
+
+แหล่งหลัก (NASA ประกาศว่า api.nasa.gov/planetary/apod จะปิดบริการ):
+
+```
+GET https://science.nasa.gov/wp-json/wp/v2/apod-basic/220905?_fields=date,title,media_type,explanation,copyright,alt,permalink,hdurl,basic_html
+```
+
+endpoint นี้ไม่มีตัวกรองวันที่หรือ `limit` สำหรับรายการ (ได้ล่าสุดก่อน หน้าละไม่เกิน 25 และเมินพารามิเตอร์ `date`/`start_date`/`end_date`) แต่รองรับ `per_page` + `page` แอปจึงคำนวณลำดับของแต่ละก้อนจากวันนี้แล้วดึงเป็นหน้า (ปกติ 1 request ต่อก้อน เดือนละไม่เกิน 3 ก้อน ตามการ scroll) ส่วนหน้ารายละเอียดเรียกรายวัน (`YYMMDD`) ฟิลด์ `url` เป็นลิงก์หน้าเว็บ ส่วนรูปจริงอยู่ที่ `hdurl` (ย่อขนาดได้ด้วย `?w=`) และ URL วิดีโออยู่ใน `basic_html`
+
+ตัวสำรอง:
 
 ```
 GET https://api.nasa.gov/planetary/apod?api_key=KEY&start_date=2022-09-01&end_date=2022-09-30&thumbs=true

@@ -9,6 +9,30 @@ export interface Apod {
   service_version: string
   copyright?: string
   thumbnail_url?: string
+  /** คำอธิบายภาพสำหรับ alt (มีเฉพาะแหล่ง science.nasa.gov) */
+  alt?: string
+  /** ลิงก์หน้าเว็บต้นฉบับ (มีเฉพาะแหล่ง science.nasa.gov) */
+  permalink?: string
+}
+
+/** 1 รายการจาก science.nasa.gov/wp-json/wp/v2/apod-basic (เฉพาะฟิลด์ที่ใช้) */
+export interface WpApod {
+  date: string
+  title: string
+  media_type: string
+  /** HTML */
+  explanation: string
+  credit?: string
+  /** HTML (มักเป็นลิงก์ <a>) */
+  copyright?: string
+  alt?: string
+  /** ลิงก์หน้าเว็บ (ไม่ใช่ไฟล์ภาพ) */
+  url?: string
+  permalink?: string
+  /** ไฟล์ภาพจริง (หรือภาพ poster ของวิดีโอ) */
+  hdurl?: string
+  /** HTML ทั้งหน้าแบบเก่า ใช้ดึง URL วิดีโอ */
+  basic_html?: string
 }
 
 /**
@@ -17,7 +41,7 @@ export interface Apod {
  */
 export interface ApodNormalized extends Apod {
   /** ข้อมูลดิบจาก API (ก่อนทำความสะอาด) */
-  raw: Apod
+  raw: unknown
   /** ข้อความ "Tomorrow's picture: ..." ที่ตัดออกจาก explanation */
   tomorrow?: string
   /** ลิงก์หน้าเว็บต้นฉบับบน apod.nasa.gov */

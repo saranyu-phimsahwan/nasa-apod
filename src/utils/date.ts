@@ -76,6 +76,13 @@ export function shiftDate(iso: string, delta: number): string {
   return toIsoDate(new Date(y, m - 1, d + delta))
 }
 
+/** รายการวันที่ทุกวันตั้งแต่ start ถึง end (รวมทั้งสองวัน) */
+export function datesBetween(start: string, end: string): string[] {
+  const days: string[] = []
+  for (let d = start; d <= end; d = shiftDate(d, 1)) days.push(d)
+  return days
+}
+
 /** ตรวจรูปแบบ YYYY-MM-DD ที่ถูกต้อง */
 export function isValidIsoDate(iso: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false
@@ -91,16 +98,47 @@ export function formatThaiDate(iso: string): string {
 }
 
 /**
- * แบ่งช่วงวันที่เป็นช่วงย่อย ช่วงละ size วัน
- * ใช้สำหรับ lazy load: โหลดทีละช่วงเมื่อเลื่อนหน้าจอลงมา
+ * แบ่งช่วงวันที่เป็นช่วงย่อยสำหรับ lazy load
+ * ก้อนแรกยาว firstSize วัน (ให้เห็นผลเร็ว) ก้อนถัดไปยาว restSize วัน
  */
-export function splitRange(start: string, end: string, size: number): { start: string; end: string }[] {
-  if (size < 1) throw new Error('size must be >= 1')
+export function splitRange(
+  start: string,
+  end: string,
+  firstSize: number,
+  restSize: number = firstSize,
+): { start: string; end: string }[] {
+  if (firstSize < 1 || restSize < 1) throw new Error('size must be >= 1')
   const chunks: { start: string; end: string }[] = []
   let cur = start
+  let size = firstSize
   while (cur <= end) {
     let chunkEnd = shiftDate(cur, size - 1)
     if (chunkEnd > end) chunkEnd = end
+    chunks.push({ start: cur, end: chunkEnd })
+    cur = shiftDate(chunkEnd, 1)
+    size = restSize
+  }
+  return chunks
+}
+
+/**
+ * แบ่งช่วงวันที่เป็นไม่เกิน parts ก้อน ขนาดเท่า ๆ กัน (ก้อนแรกได้วันเศษก่อน)
+ * เช่น 31 วัน / 3 = 11, 10, 10
+ */
+export function splitRangeInto(
+  start: string,
+  end: string,
+  parts: number,
+): { start: string; end: string }[] {
+  if (parts < 1) throw new Error('parts must be >= 1')
+  const total = datesBetween(start, end).length
+  const n = Math.min(parts, total)
+  const base = Math.floor(total / n)
+  const extra = total % n
+  const chunks: { start: string; end: string }[] = []
+  let cur = start
+  for (let i = 0; i < n; i++) {
+    const chunkEnd = shiftDate(cur, base + (i < extra ? 1 : 0) - 1)
     chunks.push({ start: cur, end: chunkEnd })
     cur = shiftDate(chunkEnd, 1)
   }

@@ -29,8 +29,8 @@ export function youtubeId(url: string): string | null {
 
 /** รูปย่อสำหรับแสดงในการ์ด (วิดีโอใช้ thumbnail) */
 export function thumbnailOf(apod: Apod): string | null {
-  if (apod.media_type === 'image') return apod.url
   if (apod.thumbnail_url) return apod.thumbnail_url
+  if (apod.media_type === 'image') return apod.url
   const yt = youtubeId(apod.url)
   if (yt) return `https://img.youtube.com/vi/${yt}/hqdefault.jpg`
   return null

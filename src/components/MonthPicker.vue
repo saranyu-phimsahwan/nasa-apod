@@ -73,4 +73,17 @@ select {
   font-size: 1.4rem;
   line-height: 1;
 }
+/* มือถือ: ‹ [เดือน] [ปี] › อยู่แถวเดียวกัน และกว้างเต็มจอ */
+@media (max-width: 560px) {
+  .picker {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 0.8fr) auto;
+    gap: 0.5rem;
+    width: 100%;
+  }
+  select {
+    min-width: 0;
+    width: 100%;
+  }
+}
 </style>

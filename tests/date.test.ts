@@ -66,7 +66,7 @@ describe('validation & formatting', () => {
   })
 })
 
-import { splitRange } from '../src/utils/date'
+import { splitRange, splitRangeInto } from '../src/utils/date'
 
 describe('splitRange (lazy load chunks)', () => {
   it('splits a 30-day month into chunks of 8 days', () => {
@@ -79,5 +79,34 @@ describe('splitRange (lazy load chunks)', () => {
   })
   it('handles a range shorter than one chunk', () => {
     expect(splitRange('2026-11-01', '2026-11-03', 8)).toEqual([{ start: '2026-11-01', end: '2026-11-03' }])
+  })
+  it('uses a smaller first chunk then larger chunks', () => {
+    expect(splitRange('2026-11-01', '2026-11-30', 7, 10)).toEqual([
+      { start: '2026-11-01', end: '2026-11-07' },
+      { start: '2026-11-08', end: '2026-11-17' },
+      { start: '2026-11-18', end: '2026-11-27' },
+      { start: '2026-11-28', end: '2026-11-30' },
+    ])
+  })
+})
+
+describe('splitRangeInto (month in N chunks)', () => {
+  const sizes = (a: string, b: string, n: number) =>
+    splitRangeInto(a, b, n).map((c) => (Date.parse(c.end) - Date.parse(c.start)) / 86_400_000 + 1)
+  it('splits months into at most 3 near-equal chunks', () => {
+    expect(sizes('2026-10-01', '2026-10-31', 3)).toEqual([11, 10, 10])
+    expect(sizes('2026-11-01', '2026-11-30', 3)).toEqual([10, 10, 10])
+    expect(sizes('2026-02-01', '2026-02-28', 3)).toEqual([10, 9, 9])
+  })
+  it('covers the range contiguously', () => {
+    expect(splitRangeInto('2026-10-01', '2026-10-31', 3)).toEqual([
+      { start: '2026-10-01', end: '2026-10-11' },
+      { start: '2026-10-12', end: '2026-10-21' },
+      { start: '2026-10-22', end: '2026-10-31' },
+    ])
+  })
+  it('uses fewer chunks for short ranges', () => {
+    expect(sizes('2026-11-01', '2026-11-02', 3)).toEqual([1, 1])
+    expect(sizes('2026-11-01', '2026-11-01', 3)).toEqual([1])
   })
 })

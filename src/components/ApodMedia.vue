@@ -9,13 +9,8 @@ const embedUrl = computed(() => toEmbedUrl(props.apod.url))
 
 <template>
   <figure class="media">
-    <div v-if="apod.isPlaceholderImage" class="other">
-      <img class="logo" :src="apod.url" alt="NASA logo" />
-      <p>API ส่งโลโก้ NASA มาแทนภาพจริงของวันนี้</p>
-      <a :href="apod.pageUrl" target="_blank" rel="noopener">ดูภาพต้นฉบับที่ apod.nasa.gov ↗</a>
-    </div>
-    <a v-else-if="apod.media_type === 'image'" :href="apod.hdurl || apod.url" target="_blank" rel="noopener" title="เปิดภาพความละเอียดสูง">
-      <img :src="apod.url" :alt="apod.title" />
+    <a v-if="apod.media_type === 'image'" :href="apod.hdurl || apod.url" target="_blank" rel="noopener" title="เปิดภาพความละเอียดสูง">
+      <img :src="apod.url" :alt="apod.alt || apod.title" :class="{ logo: apod.isPlaceholderImage }" />
     </a>
     <video v-else-if="apod.media_type === 'video' && isDirectVideo(apod.url)" :src="apod.url" controls />
     <div v-else-if="apod.media_type === 'video'" class="frame">
@@ -40,9 +35,14 @@ img,
 video {
   display: block;
   width: 100%;
-  max-height: 80vh;
+  max-height: 75vh;
   object-fit: contain;
   background: #05070d;
+}
+.logo {
+  max-height: 40vh;
+  padding: 2rem;
+  box-sizing: border-box;
 }
 .frame {
   aspect-ratio: 16 / 9;
@@ -56,12 +56,5 @@ video {
   padding: 3rem 1rem;
   text-align: center;
   color: var(--muted);
-}
-.other .logo {
-  width: 120px;
-  max-height: none;
-  margin: 0 auto 1rem;
-  background: transparent;
-  opacity: 0.8;
 }
 </style>

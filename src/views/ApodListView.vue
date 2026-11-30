@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ApodCard from '../components/ApodCard.vue'
 import InfiniteSentinel from '../components/InfiniteSentinel.vue'
@@ -34,14 +34,34 @@ async function afterLoad() {
   sentinelKey.value++
 }
 
+// โหลดก้อนถัดไปเฉพาะเมื่อผู้ใช้ scroll จริง ไม่ยิงต่อเองแค่เพราะการ์ดยังไม่เต็มจอ
+const userScrolled = ref(false)
+
+function onScroll() {
+  if (userScrolled.value || window.scrollY <= 0) return
+  userScrolled.value = true
+  // sentinel อาจอยู่ในสายตาอยู่แล้ว (observer ไม่ยิงซ้ำ) จึงสร้างใหม่ให้ตรวจอีกรอบ
+  sentinelKey.value++
+}
+onMounted(() => window.addEventListener('scroll', onScroll, { passive: true }))
+onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
+
 async function onVisible() {
+  if (!userScrolled.value) return
   await loadMore()
   await afterLoad()
+}
+
+/** ปุ่มโหลดเพิ่ม: สำหรับกรณีที่รายการสั้นจน scroll ไม่ได้ */
+async function onLoadMoreClick() {
+  userScrolled.value = true
+  await onVisible()
 }
 
 watch(
   range,
   async (r) => {
+    userScrolled.value = false
     await reset(r)
     await afterLoad()
   },
@@ -77,6 +97,10 @@ const heading = computed(() => `${MONTH_NAMES_TH[selected.value.month - 1]} ${se
     <StatusMessage v-else-if="done && items.length === 0" kind="empty" message="เดือนนี้ไม่มีข้อมูล" />
     <p v-else-if="done" class="end">แสดงครบทั้งเดือนแล้ว</p>
 
+    <div v-if="!done && !loading && !error && items.length" class="more">
+      <button type="button" @click="onLoadMoreClick">โหลดเพิ่ม</button>
+    </div>
+
     <InfiniteSentinel v-if="!done && !loading && !error" :key="sentinelKey" @visible="onVisible" />
   </section>
 </template>
@@ -92,12 +116,23 @@ const heading = computed(() => `${MONTH_NAMES_TH[selected.value.month - 1]} ${se
 }
 h1 {
   margin: 0;
-  font-size: 1.8rem;
+  font-size: clamp(1.5rem, 5vw, 1.8rem);
+}
+@media (max-width: 560px) {
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 .sub {
   margin: 0.25rem 0 0;
   color: var(--muted);
   font-size: 0.9rem;
+}
+.more {
+  display: flex;
+  justify-content: center;
+  padding: 1.5rem 0 0.5rem;
 }
 .end {
   text-align: center;

@@ -8,7 +8,7 @@ import type { Apod, ApodNormalized } from '../types/apod'
 export function cleanExplanation(text: string): { text: string; tomorrow?: string } {
   let s = text ?? ''
   let tomorrow: string | undefined
-  const m = s.match(/Tomorrow'?s picture:\s*([\s\S]*)$/i)
+  const m = s.match(/Tomorrow['’]?s picture:\s*([\s\S]*)$/i)
   if (m && m.index !== undefined) {
     tomorrow = m[1].replace(/\s+/g, ' ').trim() || undefined
     s = s.slice(0, m.index)
@@ -41,7 +41,8 @@ export function apodPageUrl(date: string): string {
 }
 
 /** แปลงข้อมูลดิบจาก API เป็นข้อมูลที่พร้อมแสดงผล */
-export function normalizeApod(raw: Apod): ApodNormalized {
+/** original: ข้อมูลดิบที่จะแสดงเป็น raw JSON (ค่าเริ่มต้นคือ raw เอง) */
+export function normalizeApod(raw: Apod, original: unknown = raw): ApodNormalized {
   const { text, tomorrow } = cleanExplanation(raw.explanation)
   const placeholder = isPlaceholderImage(raw.url) || isPlaceholderImage(raw.hdurl)
   const genericTitle = isGenericTitle(raw.title)
@@ -50,9 +51,9 @@ export function normalizeApod(raw: Apod): ApodNormalized {
     title: raw.title?.trim() || 'ไม่มีชื่อเรื่อง',
     copyright: raw.copyright?.replace(/\s+/g, ' ').trim() || undefined,
     explanation: text,
-    raw,
+    raw: original,
     tomorrow,
-    pageUrl: apodPageUrl(raw.date),
+    pageUrl: raw.permalink || apodPageUrl(raw.date),
     isPlaceholderImage: placeholder,
     isGenericTitle: genericTitle,
     hasDataIssue: placeholder || genericTitle,

@@ -5,7 +5,7 @@ import { formatThaiDate } from '../utils/date'
 import { thumbnailOf } from '../utils/media'
 
 const props = defineProps<{ apod: ApodNormalized }>()
-const thumb = computed(() => (props.apod.isPlaceholderImage ? null : thumbnailOf(props.apod)))
+const thumb = computed(() => thumbnailOf(props.apod))
 const broken = ref(false)
 const loaded = ref(false)
 </script>
@@ -19,12 +19,12 @@ const loaded = ref(false)
         :alt="apod.title"
         loading="lazy"
         decoding="async"
-        :class="{ loaded }"
+        :class="{ loaded, contain: apod.isPlaceholderImage }"
         @load="loaded = true"
         @error="broken = true"
       />
       <div v-else class="placeholder">
-        {{ apod.isPlaceholderImage ? 'API ไม่ได้ส่งภาพของวันนี้มา' : 'ไม่มีภาพตัวอย่าง' }}
+        ไม่มีภาพตัวอย่าง
       </div>
       <span v-if="apod.hasDataIssue" class="badge warn" title="ข้อมูลจาก API ไม่สมบูรณ์">⚠ ข้อมูลไม่สมบูรณ์</span>
       <span v-else-if="apod.media_type !== 'image'" class="badge">▶ {{ apod.media_type === 'video' ? 'วิดีโอ' : apod.media_type }}</span>
@@ -58,6 +58,9 @@ const loaded = ref(false)
 .thumb {
   position: relative;
   aspect-ratio: 4 / 3;
+  /* ล็อกขนาดช่องรูปให้เท่ากันทุกใบ ไม่ให้รูปที่สูง/ใหญ่ดันช่องให้ยืดออก */
+  overflow: hidden;
+  flex: none;
   background: #0b0f19;
 }
 .thumb {
@@ -71,6 +74,8 @@ const loaded = ref(false)
   }
 }
 .thumb img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -81,10 +86,17 @@ const loaded = ref(false)
 .thumb img.loaded {
   opacity: 1;
 }
+/* ภาพที่ API ส่งมาเป็นโลโก้: แสดงทั้งภาพ ไม่ crop */
+.thumb img.contain {
+  object-fit: contain;
+  padding: 1.5rem;
+  box-sizing: border-box;
+}
 .placeholder {
+  position: absolute;
+  inset: 0;
   display: grid;
   place-items: center;
-  height: 100%;
   color: var(--muted);
   font-size: 0.85rem;
   padding: 1rem;
@@ -104,6 +116,7 @@ const loaded = ref(false)
   color: #ffe7a3;
 }
 .body {
+  flex: 1;
   padding: 0.9rem 1rem 1.1rem;
   display: flex;
   flex-direction: column;
@@ -117,6 +130,13 @@ h3 {
   margin: 0;
   font-size: 1.05rem;
   line-height: 1.3;
+  /* จองที่ชื่อเรื่อง 2 บรรทัดเสมอ (ยาวกว่านั้นตัดด้วย …) ให้คำอธิบายเริ่มที่ตำแหน่งเดียวกันทุกใบ */
+  min-height: calc(2 * 1.3em);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 p {
   margin: 0;

@@ -88,32 +88,36 @@ const fields = computed(() => {
         <a :href="data.pageUrl" target="_blank" rel="noopener">ดูหน้าต้นฉบับที่ apod.nasa.gov ↗</a>
       </div>
 
-      <ApodMedia :apod="data" />
+      <div class="layout">
+        <div class="media-col">
+          <ApodMedia :apod="data" />
+        </div>
 
-      <div class="content">
-        <section>
-          <h2>คำอธิบาย (explanation)</h2>
-          <p class="explanation">{{ data.explanation }}</p>
-          <p v-if="data.tomorrow" class="tomorrow">ภาพของวันพรุ่งนี้: {{ data.tomorrow }}</p>
+        <div class="text-col">
+          <section>
+            <h2>คำอธิบาย (explanation)</h2>
+            <p class="explanation">{{ data.explanation }}</p>
+            <p v-if="data.tomorrow" class="tomorrow">ภาพของวันพรุ่งนี้: {{ data.tomorrow }}</p>
 
-          <details class="raw">
-            <summary>ดูข้อมูลดิบ (JSON) จาก API</summary>
-            <pre>{{ rawJson }}</pre>
-          </details>
-        </section>
+            <details class="raw">
+              <summary>ดูข้อมูลดิบ (JSON) จาก API</summary>
+              <pre>{{ rawJson }}</pre>
+            </details>
+          </section>
 
-        <aside>
-          <h2>ข้อมูลทั้งหมด</h2>
-          <dl>
-            <template v-for="f in fields" :key="f.label">
-              <dt>{{ f.label }}</dt>
-              <dd>
-                <a v-if="f.link" :href="f.value" target="_blank" rel="noopener">{{ f.value }}</a>
-                <template v-else>{{ f.value }}</template>
-              </dd>
-            </template>
-          </dl>
-        </aside>
+          <aside>
+            <h2>ข้อมูลทั้งหมด</h2>
+            <dl>
+              <template v-for="f in fields" :key="f.label">
+                <dt>{{ f.label }}</dt>
+                <dd>
+                  <a v-if="f.link" :href="f.value" target="_blank" rel="noopener">{{ f.value }}</a>
+                  <template v-else>{{ f.value }}</template>
+                </dd>
+              </template>
+            </dl>
+          </aside>
+        </div>
       </div>
     </template>
   </article>
@@ -132,6 +136,14 @@ const fields = computed(() => {
   display: flex;
   gap: 0.5rem;
 }
+@media (max-width: 520px) {
+  .daynav {
+    width: 100%;
+  }
+  .daynav .btn {
+    flex: 1;
+  }
+}
 .head {
   margin-bottom: 1rem;
 }
@@ -147,15 +159,45 @@ const fields = computed(() => {
   margin: 0;
   color: var(--muted);
 }
-.content {
+/*
+ * Responsive layout
+ * - มือถือ: เรียงต่อกันในคอลัมน์เดียว (รูป -> คำอธิบาย -> ข้อมูล)
+ * - แท็บเล็ต (>=700px): รูปเต็มความกว้าง ใต้รูปเป็น 2 คอลัมน์ (คำอธิบาย | ข้อมูล)
+ * - จอกว้าง (>=1000px): รูปซ้าย (ค้างไว้ขณะอ่าน) / คำอธิบายและข้อมูลขวา
+ */
+.layout {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: 2rem;
-  margin-top: 1.5rem;
+  gap: 1.5rem;
+  margin-top: 1.25rem;
 }
-@media (max-width: 800px) {
-  .content {
+.media-col,
+.text-col {
+  min-width: 0;
+}
+.text-col {
+  display: grid;
+  gap: 1.5rem;
+  align-content: start;
+}
+@media (min-width: 700px) {
+  .text-col {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 2rem;
+  }
+}
+@media (min-width: 1000px) {
+  .layout {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 2rem;
+    align-items: start;
+  }
+  .media-col {
+    position: sticky;
+    top: 5rem;
+  }
+  .text-col {
     grid-template-columns: 1fr;
+    gap: 1.5rem;
   }
 }
 h2 {
