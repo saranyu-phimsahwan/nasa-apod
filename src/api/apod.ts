@@ -1,4 +1,5 @@
-import type { Apod, ApodErrorBody } from '../types/apod'
+import type { Apod, ApodErrorBody, ApodNormalized } from '../types/apod'
+import { normalizeApod } from '../utils/apod'
 
 const DEFAULT_BASE_URL = 'https://api.nasa.gov/planetary/apod'
 /** ปลายทาง API: ตั้งค่าได้ผ่าน .env (เช่น ชี้ไปที่ backend proxy ในอนาคต) */
@@ -19,7 +20,7 @@ export class ApodError extends Error {
 /** cache ในหน่วยความจำ: ไม่ต้องเรียก API ซ้ำเมื่อกลับมาเดือน/วันเดิม */
 const cache = new Map<string, Promise<unknown>>()
 /** รายการที่เคยโหลดแล้ว แยกตามวันที่ ใช้ในหน้ารายละเอียดได้ทันที */
-const byDate = new Map<string, Apod>()
+const byDate = new Map<string, ApodNormalized>()
 
 async function request<T>(params: Record<string, string>, signal?: AbortSignal): Promise<T> {
   const qs = new URLSearchParams({ api_key: API_KEY, thumbs: 'true', ...params })
@@ -62,17 +63,18 @@ async function request<T>(params: Record<string, string>, signal?: AbortSignal):
 }
 
 /** ดึงรายการ APOD ช่วงวันที่ (เรียงจากวันที่ 1 ไปท้ายเดือน) */
-export async function fetchApodRange(start: string, end: string, signal?: AbortSignal): Promise<Apod[]> {
+export async function fetchApodRange(start: string, end: string, signal?: AbortSignal): Promise<ApodNormalized[]> {
   const data = await request<Apod[]>({ start_date: start, end_date: end }, signal)
-  data.forEach((item) => byDate.set(item.date, item))
-  return [...data].sort((a, b) => a.date.localeCompare(b.date))
+  const items = data.map(normalizeApod).sort((a, b) => a.date.localeCompare(b.date))
+  items.forEach((item) => byDate.set(item.date, item))
+  return items
 }
 
 /** ดึง APOD วันเดียว */
-export async function fetchApodByDate(date: string, signal?: AbortSignal): Promise<Apod> {
+export async function fetchApodByDate(date: string, signal?: AbortSignal): Promise<ApodNormalized> {
   const hit = byDate.get(date)
   if (hit) return hit
-  const item = await request<Apod>({ date }, signal)
+  const item = normalizeApod(await request<Apod>({ date }, signal))
   byDate.set(date, item)
   return item
 }

@@ -55,4 +55,77 @@ AI แก้ไข:
 4. `README.md`: เพิ่มตาราง Environment variables และหมายเหตุด้านความปลอดภัย
 5. `prompts.md`: บันทึก prompt ขั้นที่ 3 และ 4
 
+## ขั้นที่ 5: ถามเรื่องการตั้งค่า API key
+
+> key ใส่ไว้ในไหน
+
+AI อธิบายให้ใส่ key ในไฟล์ `.env` ที่โฟลเดอร์หลัก (`VITE_NASA_API_KEY=...`) แล้วรัน dev server ใหม่ และตอน deploy ให้ใส่ใน GitHub Secret ชื่อ `NASA_API_KEY`
+
+## ขั้นที่ 6: จัดการข้อมูลจริงที่ API ส่งมาไม่สมบูรณ์
+
+> (วาง JSON ที่ได้จาก API จริงด้านล่าง) ประเภท data เขียนลง prompt แล้วจัดการแสดงผลตามนี้เลย
+
+```json
+{
+  "date": "2026-09-26",
+  "explanation": "Sometimes, the Moon visits the Pleiades. Technically, this means that the orbit of our Moon takes it nearly in front of the famous Pleiades star cluster, which is far in the distance. The technical term for the event is a conjunction, and the Moon is famous for its passings near all planets and several well-known bright stars. The Moon's tilted and precessing orbit makes occultations -- when it passes directly in front of part of the Seven Sisters star cluster -- bunchy, with the current epoch starting in 2023 and continuing monthly until 2029. After that, though, the next occultation won't occur until 2042. Taken from Dhaka, Bangladesh, last week, the featured image is a composite where previous exposures of the Pleiades taken nearby were digitally added to bring up the star cluster's iconic blue glow. The full Moon captured, known in some cultures as a Beaver Moon, was slightly closer than usual, causing its larger-than-usual appearance known as a supermoon.Tomorrow's picture: open space\t\t\t\t\t\t",
+  "hdurl": "https://science.nasa.gov/wp-content/themes/nasa-child/assets/images/nasa-logo@2x.png",
+  "media_type": "image",
+  "service_version": "v1",
+  "title": "NASA Science",
+  "url": "https://science.nasa.gov/wp-content/themes/nasa-child/assets/images/nasa-logo@2x.png"
+}
+```
+
+ปัญหาที่พบในข้อมูลนี้:
+
+| ฟิลด์ | ปัญหา |
+| --- | --- |
+| `url`, `hdurl` | เป็นโลโก้ NASA (`nasa-logo@2x.png`) ไม่ใช่ภาพของวันนั้น |
+| `title` | เป็น `"NASA Science"` ไม่ใช่ชื่อภาพจริง |
+| `explanation` | มีข้อความ `Tomorrow's picture: open space` ติดท้าย ไม่มีช่องว่างหลังจุด (`supermoon.Tomorrow's`) และมี `\t` ต่อท้ายหลายตัว |
+| `copyright` | ไม่มีฟิลด์นี้ (แปลว่าเป็น Public Domain) |
+
+ประเภทข้อมูล (TypeScript):
+
+```ts
+// ข้อมูลดิบจาก API
+interface Apod {
+  date: string            // "YYYY-MM-DD"
+  title: string
+  explanation: string
+  url: string
+  hdurl?: string           // มีเฉพาะ media_type = "image"
+  media_type: 'image' | 'video' | 'other' | string
+  service_version: string
+  copyright?: string       // ไม่มี = Public Domain
+  thumbnail_url?: string   // มีเมื่อส่ง thumbs=true และเป็นวิดีโอ
+}
+
+// ข้อมูลหลังผ่าน normalizeApod() ที่ใช้แสดงผล
+interface ApodNormalized extends Apod {
+  raw: Apod                    // ข้อมูลดิบเดิม
+  tomorrow?: string            // ข้อความ "Tomorrow's picture" ที่ตัดออก
+  pageUrl: string              // https://apod.nasa.gov/apod/apYYMMDD.html
+  isPlaceholderImage: boolean  // url/hdurl เป็นโลโก้
+  isGenericTitle: boolean      // title เป็นชื่อทั่วไป เช่น "NASA Science"
+  hasDataIssue: boolean
+}
+```
+
+AI แก้ไข:
+
+1. `src/utils/apod.ts` (ใหม่): `normalizeApod()` ทำความสะอาด `explanation`, ตรวจภาพโลโก้และชื่อทั่วไป, สร้างลิงก์หน้าต้นฉบับ apod.nasa.gov
+2. `src/types/apod.ts`: เพิ่ม type `ApodNormalized`
+3. `src/api/apod.ts`: ส่งข้อมูลทุกรายการผ่าน `normalizeApod()` ก่อนคืนค่า
+4. หน้ารายการ (`ApodCard.vue`): ไม่แสดงโลโก้เป็นรูปการ์ด แสดง "API ไม่ได้ส่งภาพของวันนี้มา" และป้าย "⚠ ข้อมูลไม่สมบูรณ์"
+5. หน้ารายละเอียด:
+   - กล่องเตือนบอกว่าฟิลด์ไหนมีปัญหา พร้อมลิงก์ไปหน้าต้นฉบับ
+   - `ApodMedia.vue` แสดงโลโก้ขนาดเล็กพร้อมคำอธิบาย แทนการแสดงเหมือนภาพจริง
+   - แสดง "ภาพของวันพรุ่งนี้" แยกออกมา
+   - เพิ่มลิงก์หน้าเว็บต้นฉบับ
+   - เพิ่มส่วน "ดูข้อมูลดิบ (JSON)" เพื่อแสดงข้อมูลทั้งหมดตามที่ API ส่งมาจริง
+6. `tests/fixtures/apod-2026-09-26.json` + `tests/apod.test.ts`: ใช้ JSON นี้เป็นข้อมูลทดสอบ
+7. อัปเดต `README.md` และ `prompts.md`
+
 <!-- ถ้าใช้ prompt เพิ่มเติมเพื่อแก้ไข/ปรับปรุง ให้เพิ่มเป็นขั้นถัดไปด้านล่าง -->

@@ -1,15 +1,20 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { Apod } from '../types/apod'
+import type { ApodNormalized } from '../types/apod'
 import { isDirectVideo, toEmbedUrl } from '../utils/media'
 
-const props = defineProps<{ apod: Apod }>()
+const props = defineProps<{ apod: ApodNormalized }>()
 const embedUrl = computed(() => toEmbedUrl(props.apod.url))
 </script>
 
 <template>
   <figure class="media">
-    <a v-if="apod.media_type === 'image'" :href="apod.hdurl || apod.url" target="_blank" rel="noopener" title="เปิดภาพความละเอียดสูง">
+    <div v-if="apod.isPlaceholderImage" class="other">
+      <img class="logo" :src="apod.url" alt="NASA logo" />
+      <p>API ส่งโลโก้ NASA มาแทนภาพจริงของวันนี้</p>
+      <a :href="apod.pageUrl" target="_blank" rel="noopener">ดูภาพต้นฉบับที่ apod.nasa.gov ↗</a>
+    </div>
+    <a v-else-if="apod.media_type === 'image'" :href="apod.hdurl || apod.url" target="_blank" rel="noopener" title="เปิดภาพความละเอียดสูง">
       <img :src="apod.url" :alt="apod.title" />
     </a>
     <video v-else-if="apod.media_type === 'video' && isDirectVideo(apod.url)" :src="apod.url" controls />
@@ -50,5 +55,13 @@ video {
 .other {
   padding: 3rem 1rem;
   text-align: center;
+  color: var(--muted);
+}
+.other .logo {
+  width: 120px;
+  max-height: none;
+  margin: 0 auto 1rem;
+  background: transparent;
+  opacity: 0.8;
 }
 </style>

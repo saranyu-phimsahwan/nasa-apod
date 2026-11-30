@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import type { Apod } from '../types/apod'
+import type { ApodNormalized } from '../types/apod'
 import { formatThaiDate } from '../utils/date'
 import { thumbnailOf } from '../utils/media'
 
-const props = defineProps<{ apod: Apod }>()
-const thumb = computed(() => thumbnailOf(props.apod))
+const props = defineProps<{ apod: ApodNormalized }>()
+const thumb = computed(() => (props.apod.isPlaceholderImage ? null : thumbnailOf(props.apod)))
 const broken = ref(false)
 </script>
 
@@ -13,8 +13,11 @@ const broken = ref(false)
   <RouterLink :to="{ name: 'detail', params: { date: apod.date } }" class="card">
     <div class="thumb">
       <img v-if="thumb && !broken" :src="thumb" :alt="apod.title" loading="lazy" @error="broken = true" />
-      <div v-else class="placeholder">ไม่มีภาพตัวอย่าง</div>
-      <span v-if="apod.media_type !== 'image'" class="badge">▶ {{ apod.media_type === 'video' ? 'วิดีโอ' : apod.media_type }}</span>
+      <div v-else class="placeholder">
+        {{ apod.isPlaceholderImage ? 'API ไม่ได้ส่งภาพของวันนี้มา' : 'ไม่มีภาพตัวอย่าง' }}
+      </div>
+      <span v-if="apod.hasDataIssue" class="badge warn" title="ข้อมูลจาก API ไม่สมบูรณ์">⚠ ข้อมูลไม่สมบูรณ์</span>
+      <span v-else-if="apod.media_type !== 'image'" class="badge">▶ {{ apod.media_type === 'video' ? 'วิดีโอ' : apod.media_type }}</span>
     </div>
     <div class="body">
       <time :datetime="apod.date">{{ formatThaiDate(apod.date) }}</time>
@@ -59,6 +62,8 @@ const broken = ref(false)
   height: 100%;
   color: var(--muted);
   font-size: 0.85rem;
+  padding: 1rem;
+  text-align: center;
 }
 .badge {
   position: absolute;
@@ -68,6 +73,10 @@ const broken = ref(false)
   padding: 0.15rem 0.5rem;
   border-radius: 999px;
   font-size: 0.75rem;
+}
+.badge.warn {
+  background: rgb(120 90 10 / 0.9);
+  color: #ffe7a3;
 }
 .body {
   padding: 0.9rem 1rem 1.1rem;

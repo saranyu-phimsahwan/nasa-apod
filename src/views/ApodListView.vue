@@ -6,7 +6,7 @@ import MonthPicker from '../components/MonthPicker.vue'
 import StatusMessage from '../components/StatusMessage.vue'
 import { fetchApodRange } from '../api/apod'
 import { useAsync } from '../composables/useAsync'
-import type { Apod } from '../types/apod'
+import type { ApodNormalized } from '../types/apod'
 import { MONTH_NAMES_TH, getMonthRange, isMonthAvailable } from '../utils/date'
 
 const route = useRoute()
@@ -24,7 +24,7 @@ const selected = computed(() => {
 })
 
 const range = computed(() => getMonthRange(selected.value.year, selected.value.month))
-const { data, loading, error, run } = useAsync<Apod[]>()
+const { data, loading, error, run } = useAsync<ApodNormalized[]>()
 
 function load() {
   const r = range.value
